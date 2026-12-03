@@ -3,7 +3,7 @@
 睿思智慧 NeuroSME Private Hub 的算力計費方案簡報與報價試算工具（GitHub Pages 靜態網站）。
 
 - `index.html`：首頁
-- `deck.html`：算力計費方案簡報（13 頁，方向鍵或左右滑動換頁）
+- 首頁內嵌影片介紹（YouTube）
 - `calculator.html`：算力授權報價試算
 - `assets/logo.png`：REAS Logo
 
