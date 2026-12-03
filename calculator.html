@@ -54,6 +54,8 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .tbl th{color:var(--acc);font-weight:700}
 .tbl td.n{text-align:right;white-space:nowrap}
 .tbl tr.on td{background:var(--accs);font-weight:700}
+.hint{font-size:16px;color:var(--sub);margin:10px 0 0}
+.hint button{font:inherit;font-size:15px;margin-left:6px;padding:6px 12px;min-height:36px;border-radius:999px;border:1px solid var(--acc);background:var(--accs);color:var(--ink);cursor:pointer}
 details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:static}}
 @media(max-width:600px){.top{flex-direction:column}.card,.res{padding:22px}}
@@ -72,6 +74,9 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="f"><span class="lab">授權方式</span><div class="chips" id="terms" role="group" aria-label="授權方式"></div></div>
 <div class="f"><span class="lab">經銷夥伴等級</span><div class="chips" id="partners" role="group" aria-label="經銷夥伴等級"></div>
 <div class="rng"><input type="range" id="disc" min="0" max="40" step="1" value="25" aria-label="經銷折扣百分比"><b id="discv">25%</b></div></div>
+<div class="f" id="afBox" hidden><label class="lab" for="af">AI Factory：超出 8 NCU 部分每 NCU 年費</label>
+<div class="rng"><input type="range" id="af" min="10000" max="120000" step="5000" value="90000"><b id="afv" style="width:auto;font-size:24px">NT$90,000</b></div>
+<p class="hint">前 8 NCU 固定 NT$840,000，超出部分依此單價計算。<span id="afHint"></span></p></div>
 <details><summary>方案級距對照</summary>
 <table class="tbl" id="tiers"><thead><tr><th>方案</th><th>算力上限</th><th style="text-align:right">年度授權</th></tr></thead><tbody></tbody></table>
 </details>
@@ -86,16 +91,20 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="row"><span>經銷商進貨金額</span><b id="oBuy">NT$90,000</b></div>
 <div class="row"><span>經銷商合約價差</span><b id="oMargin">NT$30,000</b></div>
 <div class="row"><span id="oArrL">睿思年化合約收入</span><b class="p" id="oArr">NT$90,000</b></div>
+<div class="row"><span>睿思每月收入換算</span><b id="oMon">NT$7,500</b></div>
+<div class="row"><span>平均每 NCU 年度成交價</span><b id="oPer">NT$120,000</b></div>
 </div>
 <button class="copy" id="copy" type="button">複製報價結果</button>
 <p class="note">純軟體授權，未稅；不含硬體（依市場行情）與平台建置（依案報價）。</p>
 </div>
 </div>
-<p class="note"><a href="index.html" style="color:#5B4FE0">← 回首頁</a>　依「算力計費標準 v2026-12-04」：NT$120,000／NCU／年；3 年預付 9 折、5 年預付 8 折、一次性買斷為年費 × 3。NCU 權重將依效能測試校準。</p>
+<p class="note"><a href="index.html" style="color:#5B4FE0">← 回首頁</a>　依「算力計費標準 v2026-12-04」：NT$120,000／NCU／年；3 年預付 9 折、5 年預付 8 折、一次性買斷為年費 × 3；超過 8 NCU 為 AI Factory，前 8 NCU NT$840,000＋超出部分每 NCU 年費（預設 NT$90,000，可依量議價）。NCU 權重將依效能測試校準。</p>
 </div>
 <script>
 {
-const HW=[['NVIDIA Jetson Orin',0.25],['AMD Ryzen AI Max+ 395',0.5],['NVIDIA RTX 5090',1],['ASUS Ascent GX10',1],['NVIDIA RTX PRO 6000 Blackwell',2],['NVIDIA L40S',2],['NVIDIA A100',3],['NVIDIA H100',4],['NVIDIA H200',6],['NVIDIA B200',8]];
+const HW=[['NVIDIA Jetson Orin',0.25],['AMD Ryzen AI Max+ 395',0.5],['NVIDIA RTX 5090',1],['ASUS Ascent GX10',1],['NVIDIA RTX PRO 6000 Blackwell',2],['NVIDIA L40S',2],['NVIDIA A100',3],['NVIDIA H100',4],['NVIDIA H200',6],['NVIDIA B200',8],['NVIDIA B300',12],['NVIDIA GB300 Superchip（2 GPU）',24],['NVIDIA GB300 Compute Tray（4 GPU）',48],['NVIDIA HGX B300（8 GPU）',96],['NVIDIA GB300 NVL72（72 GPU）',864]];
+const VOL=[[32,90000],[64,60000],[128,40000],[512,25000],[Infinity,15000]];
+const suggest=ncu=>VOL.find(v=>ncu<=v[0])[1];
 const TIERS=[['Starter',0.5,60000],['Business',1,120000],['Professional',2,240000],['Enterprise',4,480000],['Enterprise Plus',8,840000]];
 const TERMS=[{id:'y1',l:'1 年年度授權',y:1,m:1},{id:'y3',l:'3 年預付（9 折）',y:3,m:0.9},{id:'y5',l:'5 年預付（8 折）',y:5,m:0.8},{id:'bo',l:'一次性買斷（年費 × 3）',y:3,m:1,bo:true}];
 const PARTNERS=[['直售',0],['Referral 10%',10],['Reseller 20%',20],['Solution 25%',25],['Premium 30%',30],['OEM 35%',35],['OEM 40%',40]];
@@ -116,17 +125,18 @@ $('discv').textContent=d+'%';
 for(const b of $('partners').children)b.setAttribute('aria-pressed',String(+b.dataset.d===d));
 for(const b of $('terms').children)b.setAttribute('aria-pressed',String(b.dataset.t===term));
 $('oNcu').textContent=fmtN(ncu)+' NCU';
-tierBody.innerHTML=TIERS.map(x=>`<tr class="${tier&&tier[0]===x[0]?'on':''}"><td>${x[0]}</td><td>≤ ${fmtN(x[1])} NCU</td><td class="n">${fmt(x[2])}</td></tr>`).join('')+`<tr class="${tier?'':'on'}"><td>AI Factory</td><td>&gt; 8 NCU</td><td class="n">專案報價</td></tr>`;
-if(!tier){
-$('oTier').textContent='AI Factory';$('oEnd').textContent='專案報價';$('oEndS').textContent='總算力超過 8 NCU，請洽 Rick 個案報價';
-for(const id of ['oBuy','oMargin','oArr'])$(id).textContent='—';
-last=`NeuroSME Private Hub 算力授權報價試算\n硬體：${h[0]} × ${q}\n總授權算力：${fmtN(ncu)} NCU\n適用方案：AI Factory（專案報價）`;return}
-const end=tier[2]*t.y*t.m,buy=end*(1-d/100),margin=end-buy,arr=buy/t.y;
-$('oTier').textContent=tier[0];$('oEnd').textContent=fmt(end);
-$('oEndS').textContent=t.bo?`年度牌價 ${fmt(tier[2])} × 3（一次性買斷，含 12 個月維護）`:`年度牌價 ${fmt(tier[2])} × ${t.y} 年${t.m<1?' × '+Math.round(t.m*10)+' 折':''}`;
+tierBody.innerHTML=TIERS.map(x=>`<tr class="${tier&&tier[0]===x[0]?'on':''}"><td>${x[0]}</td><td>≤ ${fmtN(x[1])} NCU</td><td class="n">${fmt(x[2])}</td></tr>`).join('')+`<tr class="${tier?'':'on'}"><td>AI Factory</td><td>&gt; 8 NCU</td><td class="n">84 萬＋超出每 NCU 年費</td></tr>`;
+const af=+$('af').value,sg=suggest(ncu);
+$('afBox').hidden=!!tier;$('afv').textContent=fmt(af);
+$('afHint').innerHTML=` 依 ${fmtN(ncu)} NCU 建議 ${fmt(sg)}`+(af===sg?'（已套用）':'<button type="button" id="afApply">套用建議</button>');
+const name=tier?tier[0]:'AI Factory',annual=tier?tier[2]:840000+(ncu-8)*af;
+const end=annual*t.y*t.m,buy=end*(1-d/100),margin=end-buy,arr=buy/t.y;
+$('oTier').textContent=name;$('oEnd').textContent=fmt(end);
+$('oEndS').textContent=t.bo?`年度牌價 ${fmt(annual)} × 3（一次性買斷，含 12 個月維護）`:`年度牌價 ${fmt(annual)} × ${t.y} 年${t.m<1?' × '+Math.round(t.m*10)+' 折':''}`;
 $('oBuy').textContent=fmt(buy);$('oMargin').textContent=fmt(margin);$('oArr').textContent=fmt(arr);
+$('oMon').textContent=fmt(arr/12);$('oPer').textContent=fmt(end/t.y/ncu);
 $('oArrL').textContent=t.bo?'睿思年化收入（以 3 年攤提）':'睿思年化合約收入';
-last=[`NeuroSME Private Hub 算力授權報價試算`,`硬體：${h[0]} × ${q}`,`總授權算力：${fmtN(ncu)} NCU`,`適用方案：${tier[0]}（年度牌價 ${fmt(tier[2])}）`,`授權方式：${t.l}`,`終端客戶合約金額：${fmt(end)}（未稅）`,`經銷折扣：${d}%`,`經銷商進貨金額：${fmt(buy)}`,`經銷商合約價差：${fmt(margin)}`,`${$('oArrL').textContent}：${fmt(arr)}`,`備註：純軟體授權，未稅；不含硬體與平台建置（依案報價）。`].join('\n');
+last=[`NeuroSME Private Hub 算力授權報價試算`,`硬體：${h[0]} × ${q}`,`總授權算力：${fmtN(ncu)} NCU`,`適用方案：${name}（年度牌價 ${fmt(annual)}${tier?'':'；前 8 NCU NT$840,000＋超出 '+fmtN(ncu-8)+' NCU × '+fmt(af)}）`,`授權方式：${t.l}`,`終端客戶合約金額：${fmt(end)}（未稅）`,`經銷折扣：${d}%`,`經銷商進貨金額：${fmt(buy)}`,`經銷商合約價差：${fmt(margin)}`,`${$('oArrL').textContent}：${fmt(arr)}`,`平均每 NCU 年度成交價：${fmt(end/t.y/ncu)}`,`備註：純軟體授權，未稅；不含硬體與平台建置（依案報價）。`].join('\n');
 }
 $('hw').addEventListener('change',calc);
 $('qty').addEventListener('input',calc);
@@ -134,6 +144,8 @@ $('qty').addEventListener('blur',()=>{$('qty').value=qty();calc()});
 $('minus').addEventListener('click',()=>{$('qty').value=Math.max(1,qty()-1);calc()});
 $('plus').addEventListener('click',()=>{$('qty').value=Math.min(99,qty()+1);calc()});
 $('disc').addEventListener('input',calc);
+$('af').addEventListener('input',calc);
+$('afBox').addEventListener('click',e=>{if(e.target.id==='afApply'){$('af').value=suggest(HW[+$('hw').value][1]*qty());calc()}});
 $('terms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){term=b.dataset.t;calc()}});
 $('partners').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('disc').value=b.dataset.d;calc()}});
 $('copy').addEventListener('click',async()=>{
