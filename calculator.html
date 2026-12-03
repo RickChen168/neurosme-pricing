@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算力授權報價試算</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 業務現場用的報價工具，清楚、可信、數字優先
+   IDEA: 一張即時更新的報價單，左邊填規格、右邊直接看金額
+   PICTURE: 深靛藍結果面板，終端合約金額放最大
+   COLOUR and TYPE: REAS 紫 #5B4FE0、深藍 #16213E、白底；IBM Plex Sans + Noto Sans TC
+   LAYOUT: 兩欄（輸入｜結果），600px 以下上下堆疊 */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0F1428);--ink:light-dark(#16213E,#E8EAF6);--sub:light-dark(#475569,#AEB6D0);--line:light-dark(#E2E8F0,#2A3152);--panel:light-dark(#F8FAFC,#161C36);--chip:light-dark(#FFFFFF,#1B2240);--acc:#5B4FE0;--accs:light-dark(#EEEBFF,#2A2568)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 'IBM Plex Sans','Noto Sans TC',Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--sub);margin:0 0 28px;font-size:19px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px}
+.f{margin-bottom:26px}.f:last-child{margin-bottom:0}
+.lab{display:block;font-weight:700;font-size:19px;margin-bottom:10px}
+select,input[type=number]{width:100%;font:inherit;font-size:20px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:52px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.qty{display:flex;gap:10px}.qty input{text-align:center}
+.qty button{flex:none;width:52px;height:52px;font-size:26px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips button{font:inherit;font-size:17px;padding:10px 16px;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.rng{display:flex;align-items:center;gap:16px;margin-top:14px}
+.rng input{flex:1;accent-color:var(--acc);height:32px}
+.rng b{font-size:26px;color:var(--acc);width:72px;text-align:right}
+.res{background:linear-gradient(135deg,#1B1F4C 0%,#2A2568 55%,#352880 100%);color:#fff;border-radius:18px;padding:32px;position:sticky;top:16px}
+.res .k{color:#C7D2FE;font-size:18px;margin:0}
+.top{display:flex;gap:16px;margin-bottom:22px}
+.top>div{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 18px}
+.top .v{font-size:clamp(26px,3vw,34px);font-weight:700;margin:2px 0 0;white-space:nowrap}
+.hero{border-top:1px solid rgba(255,255,255,.18);padding-top:20px}
+.hero .v{font-size:clamp(44px,6vw,72px);font-weight:700;line-height:1.05;margin:6px 0 4px;white-space:nowrap;transition:opacity .2s}
+.hero .s{color:#C7D2FE;font-size:17px;margin:0 0 18px}
+.rows{display:grid;gap:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 0;border-top:1px solid rgba(255,255,255,.14)}
+.row span{color:#DDE2FF;font-size:18px}
+.row b{font-size:clamp(22px,2.6vw,28px);white-space:nowrap}
+.row b.p{color:#C4B5FD}
+.copy{margin-top:20px;width:100%;font:inherit;font-size:20px;font-weight:700;min-height:56px;border:0;border-radius:999px;background:#6D5DF6;color:#fff;cursor:pointer}
+.copy:hover{background:#7C6DFA}
+.note{color:var(--sub);font-size:15px;margin:18px 0 0}
+.res .note{color:#AEB6E8}
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:16px}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{color:var(--acc);font-weight:700}
+.tbl td.n{text-align:right;white-space:nowrap}
+.tbl tr.on td{background:var(--accs);font-weight:700}
+details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:static}}
+@media(max-width:600px){.top{flex-direction:column}.card,.res{padding:22px}}
+@media(prefers-reduced-motion:reduce){.hero .v{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>NeuroSME Private Hub 算力授權報價試算</h1>
+<p class="lead">選擇硬體、數量、授權方式與經銷折扣，即時算出合約金額與分潤。</p>
+<div class="grid">
+<div class="card">
+<div class="f"><label class="lab" for="hw">AI Server／GPU 類型</label><select id="hw"></select></div>
+<div class="f"><label class="lab" for="qty">硬體數量</label>
+<div class="qty"><button type="button" id="minus" aria-label="減少數量">−</button><input id="qty" type="number" min="1" max="99" value="1" inputmode="numeric"><button type="button" id="plus" aria-label="增加數量">+</button></div></div>
+<div class="f"><span class="lab">授權方式</span><div class="chips" id="terms" role="group" aria-label="授權方式"></div></div>
+<div class="f"><span class="lab">經銷夥伴等級</span><div class="chips" id="partners" role="group" aria-label="經銷夥伴等級"></div>
+<div class="rng"><input type="range" id="disc" min="0" max="40" step="1" value="25" aria-label="經銷折扣百分比"><b id="discv">25%</b></div></div>
+<details><summary>方案級距對照</summary>
+<table class="tbl" id="tiers"><thead><tr><th>方案</th><th>算力上限</th><th style="text-align:right">年度授權</th></tr></thead><tbody></tbody></table>
+</details>
+</div>
+<div class="res" aria-live="polite">
+<div class="top">
+<div><p class="k">總授權算力</p><p class="v" id="oNcu">1 NCU</p></div>
+<div><p class="k">適用方案</p><p class="v" id="oTier">Business</p></div>
+</div>
+<div class="hero"><p class="k">終端客戶合約金額（未稅）</p><p class="v" id="oEnd">NT$120,000</p><p class="s" id="oEndS">年度牌價 NT$120,000 × 1 年</p></div>
+<div class="rows">
+<div class="row"><span>經銷商進貨金額</span><b id="oBuy">NT$90,000</b></div>
+<div class="row"><span>經銷商合約價差</span><b id="oMargin">NT$30,000</b></div>
+<div class="row"><span id="oArrL">睿思年化合約收入</span><b class="p" id="oArr">NT$90,000</b></div>
+</div>
+<button class="copy" id="copy" type="button">複製報價結果</button>
+<p class="note">純軟體授權，未稅；不含硬體（依市場行情）與平台建置（依案報價）。</p>
+</div>
+</div>
+<p class="note"><a href="index.html" style="color:#5B4FE0">← 回首頁</a>　依「算力計費標準 v2026-12-04」：NT$120,000／NCU／年；3 年預付 9 折、5 年預付 8 折、一次性買斷為年費 × 3。NCU 權重將依效能測試校準。</p>
+</div>
+<script>
+{
+const HW=[['NVIDIA Jetson Orin',0.25],['AMD Ryzen AI Max+ 395',0.5],['NVIDIA RTX 5090',1],['ASUS Ascent GX10',1],['NVIDIA RTX PRO 6000 Blackwell',2],['NVIDIA L40S',2],['NVIDIA A100',3],['NVIDIA H100',4],['NVIDIA H200',6],['NVIDIA B200',8]];
+const TIERS=[['Starter',0.5,60000],['Business',1,120000],['Professional',2,240000],['Enterprise',4,480000],['Enterprise Plus',8,840000]];
+const TERMS=[{id:'y1',l:'1 年年度授權',y:1,m:1},{id:'y3',l:'3 年預付（9 折）',y:3,m:0.9},{id:'y5',l:'5 年預付（8 折）',y:5,m:0.8},{id:'bo',l:'一次性買斷（年費 × 3）',y:3,m:1,bo:true}];
+const PARTNERS=[['直售',0],['Referral 10%',10],['Reseller 20%',20],['Solution 25%',25],['Premium 30%',30],['OEM 35%',35],['OEM 40%',40]];
+const $=id=>document.getElementById(id);
+const fmt=n=>'NT$'+Math.round(n).toLocaleString('en-US');
+const fmtN=n=>(Math.round(n*100)/100).toString();
+let term='y1';
+$('hw').innerHTML=HW.map((h,i)=>`<option value="${i}"${i===3?' selected':''}>${h[0]} — ${fmtN(h[1])} NCU</option>`).join('');
+$('terms').innerHTML=TERMS.map(t=>`<button type="button" data-t="${t.id}" aria-pressed="${t.id===term}">${t.l}</button>`).join('');
+$('partners').innerHTML=PARTNERS.map(p=>`<button type="button" data-d="${p[1]}" aria-pressed="false">${p[0]}</button>`).join('');
+const tierBody=$('tiers').querySelector('tbody');
+function pickTier(ncu){return TIERS.find(t=>ncu<=t[1]+1e-9)||null}
+function qty(){let q=parseInt($('qty').value,10);if(!(q>=1))q=1;if(q>99)q=99;return q}
+let last='';
+function calc(){
+const h=HW[+$('hw').value],q=qty(),ncu=h[1]*q,d=+$('disc').value,t=TERMS.find(x=>x.id===term),tier=pickTier(ncu);
+$('discv').textContent=d+'%';
+for(const b of $('partners').children)b.setAttribute('aria-pressed',String(+b.dataset.d===d));
+for(const b of $('terms').children)b.setAttribute('aria-pressed',String(b.dataset.t===term));
+$('oNcu').textContent=fmtN(ncu)+' NCU';
+tierBody.innerHTML=TIERS.map(x=>`<tr class="${tier&&tier[0]===x[0]?'on':''}"><td>${x[0]}</td><td>≤ ${fmtN(x[1])} NCU</td><td class="n">${fmt(x[2])}</td></tr>`).join('')+`<tr class="${tier?'':'on'}"><td>AI Factory</td><td>&gt; 8 NCU</td><td class="n">專案報價</td></tr>`;
+if(!tier){
+$('oTier').textContent='AI Factory';$('oEnd').textContent='專案報價';$('oEndS').textContent='總算力超過 8 NCU，請洽 Rick 個案報價';
+for(const id of ['oBuy','oMargin','oArr'])$(id).textContent='—';
+last=`NeuroSME Private Hub 算力授權報價試算\n硬體：${h[0]} × ${q}\n總授權算力：${fmtN(ncu)} NCU\n適用方案：AI Factory（專案報價）`;return}
+const end=tier[2]*t.y*t.m,buy=end*(1-d/100),margin=end-buy,arr=buy/t.y;
+$('oTier').textContent=tier[0];$('oEnd').textContent=fmt(end);
+$('oEndS').textContent=t.bo?`年度牌價 ${fmt(tier[2])} × 3（一次性買斷，含 12 個月維護）`:`年度牌價 ${fmt(tier[2])} × ${t.y} 年${t.m<1?' × '+Math.round(t.m*10)+' 折':''}`;
+$('oBuy').textContent=fmt(buy);$('oMargin').textContent=fmt(margin);$('oArr').textContent=fmt(arr);
+$('oArrL').textContent=t.bo?'睿思年化收入（以 3 年攤提）':'睿思年化合約收入';
+last=[`NeuroSME Private Hub 算力授權報價試算`,`硬體：${h[0]} × ${q}`,`總授權算力：${fmtN(ncu)} NCU`,`適用方案：${tier[0]}（年度牌價 ${fmt(tier[2])}）`,`授權方式：${t.l}`,`終端客戶合約金額：${fmt(end)}（未稅）`,`經銷折扣：${d}%`,`經銷商進貨金額：${fmt(buy)}`,`經銷商合約價差：${fmt(margin)}`,`${$('oArrL').textContent}：${fmt(arr)}`,`備註：純軟體授權，未稅；不含硬體與平台建置（依案報價）。`].join('\n');
+}
+$('hw').addEventListener('change',calc);
+$('qty').addEventListener('input',calc);
+$('qty').addEventListener('blur',()=>{$('qty').value=qty();calc()});
+$('minus').addEventListener('click',()=>{$('qty').value=Math.max(1,qty()-1);calc()});
+$('plus').addEventListener('click',()=>{$('qty').value=Math.min(99,qty()+1);calc()});
+$('disc').addEventListener('input',calc);
+$('terms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){term=b.dataset.t;calc()}});
+$('partners').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('disc').value=b.dataset.d;calc()}});
+$('copy').addEventListener('click',async()=>{
+const btn=$('copy'),done=m=>{btn.textContent=m;setTimeout(()=>btn.textContent='複製報價結果',1600)};
+try{await navigator.clipboard.writeText(last);done('已複製')}
+catch(err){try{const ta=document.createElement('textarea');ta.value=last;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done('已複製')}catch(e2){done('無法複製，請手動選取')}}
+});
+calc();
+}
+</script>
+</body>
+</html>
