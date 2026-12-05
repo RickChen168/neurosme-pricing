@@ -65,7 +65,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <body>
 <div class="wrap">
 <h1>NeuroSME Private Hub 人數計費版本試算</h1>
-<p class="lead">NT$10,000／月（年費 NT$120,000），10 組帳號、10 人同時上線。試算首年、續訂與買斷金額。</p>
+<p class="lead">10 人以內 NT$10,000／月；超過 10 人每 5 人一個級距，每人每月加 NT$1,000。試算首年、續訂與買斷金額。</p>
 <div class="grid">
 <div class="card">
 <div class="f"><label class="lab" for="qty">同時上線人數</label>
@@ -76,19 +76,19 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="f"><span class="lab">試算年數</span><div class="chips" id="yrs" role="group" aria-label="試算年數"><button type="button" data-v="1">1 年</button><button type="button" data-v="2">2 年</button><button type="button" data-v="3" aria-pressed="true">3 年</button><button type="button" data-v="5">5 年</button></div></div>
 <details open><summary>訂閱與買斷累計比較（未稅）</summary>
 <table class="tbl" id="cmp"><thead><tr><th>年度</th><th style="text-align:right">年度訂閱</th><th style="text-align:right">一次性買斷</th></tr></thead><tbody></tbody></table>
-<p class="hint">買斷於首年期滿時付清 NT$360,000，含 12 個月維護；之後年度維護建議 NT$72,000／年（買斷金額 20%）。</p>
+<p class="hint" id="bonote"></p>
 </details>
 </div>
 <div class="res" aria-live="polite">
 <div class="top">
-<div><p class="k">授權</p><p class="v">10 人同時上線</p></div>
-<div><p class="k">年費</p><p class="v">NT$120,000</p></div>
+<div><p class="k">授權級距</p><p class="v" id="oSeat">10 人同時上線</p></div>
+<div><p class="k">月費／年費</p><p class="v" id="oFee">NT$120,000</p></div>
 </div>
 <div class="hero"><p class="k">首年合計（含稅）</p><p class="v" id="oFirstT">NT$1,302,000</p><p class="s" id="oFirstS">未稅 NT$1,240,000＋營業稅 5% NT$62,000</p></div>
 <div class="rows">
 <div class="row"><span>A1 平台建置（一次性）</span><b>NT$320,000</b></div>
 <div class="row"><span>A2 Data Hub 建置</span><b id="oDh">NT$800,000</b></div>
-<div class="row"><span>A3 首年訂閱 10,000 × 12</span><b>NT$120,000</b></div>
+<div class="row"><span id="oA3L">A3 首年訂閱 10,000 × 12</span><b id="oA3">NT$120,000</b></div>
 <div class="row"><span id="oNextL">第二年起年費（含稅）</span><b id="oNext">NT$126,000</b></div>
 <div class="row"><span id="oTotL">3 年總成本（未稅）</span><b class="p" id="oTot">NT$1,480,000</b></div>
 </div>
@@ -96,11 +96,14 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <p class="note">金額未稅（另列含稅者除外）；不含硬體（依市場行情另以硬體報價單報價）；硬體建置、多台機器與叢集部署為委外合作。最短 6 個月起訂，到期未續訂即停止使用。</p>
 </div>
 </div>
-<p class="note"><a href="index.html" style="color:#5B4FE0">← 回首頁</a>　依「人數計費標準」（2026-12-05 調整）：月費 NT$10,000、年費 NT$120,000、10 組帳號／10 人同時上線；平台建置 NT$320,000；一次性買斷 NT$360,000（36 個月訂閱費）。同時上線超過 10 人另行報價。</p>
+<p class="note"><a href="index.html" style="color:#5B4FE0">← 回首頁</a>　依「人數計費標準」（2026-12-05 調整）：10 人以內月費 NT$10,000；超過 10 人每 5 人一個級距，每人每月加 NT$1,000（例：15 人 NT$15,000／月、20 人 NT$20,000／月）；平台建置 NT$320,000；一次性買斷為月費 × 36。</p>
 </div>
 <script>
 {
-const SETUP=320000,DH=800000,YEAR=120000,BO=360000,MAINT=72000,TAX=0.05;
+const SETUP=320000,DH=800000,BASE=10000,STEP=5,PER=1000,TAX=0.05;
+let YEAR=120000,BO=360000,MAINT=72000;
+const cap=q=>q<=10?10:10+Math.ceil((q-10)/STEP)*STEP;
+const monthly=q=>BASE+(cap(q)-10)*PER;
 const $=id=>document.getElementById(id);
 const fmt=n=>'NT$'+Math.round(n).toLocaleString('en-US');
 const st={dh:1,plan:'sub',yrs:3};let last='';
@@ -108,10 +111,13 @@ function qty(){let q=parseInt($('qty').value,10);if(!(q>=1))q=1;if(q>200)q=200;r
 function cum(n,plan,first){if(n<=1)return first;return plan==='sub'?first+(n-1)*YEAR:first+BO+Math.max(0,n-2)*MAINT}
 function press(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v===String(v)))}
 function calc(){
-const q=qty(),first=SETUP+(st.dh?DH:0)+YEAR,tax=Math.round(first*TAX);
+const q=qty(),c=cap(q),m=monthly(q);YEAR=m*12;BO=m*36;MAINT=Math.round(BO*0.2);
+const first=SETUP+(st.dh?DH:0)+YEAR,tax=Math.round(first*TAX);
+$('oSeat').textContent=c+' 人同時上線';$('oFee').textContent=fmt(m)+'／月';
+$('oA3L').textContent=`A3 首年訂閱 ${m.toLocaleString('en-US')} × 12`;$('oA3').textContent=fmt(YEAR);
+$('bonote').textContent=`買斷於首年期滿時付清 ${fmt(BO)}（月費 × 36），含 12 個月維護；之後年度維護建議 ${fmt(MAINT)}／年（買斷金額 20%）。`;
 press('dh',st.dh);press('plan',st.plan);press('yrs',st.yrs);
-$('seatHint').textContent=q>10?`超過 10 人同時上線：擴充方案另行報價（下方金額僅含 10 人標準授權）`:'標準授權含 10 組帳號、支援 10 人同時上線';
-$('seatHint').style.color=q>10?'#C2410C':'';
+$('seatHint').textContent=q>10?`${q} 人 → 適用 ${c} 人級距：NT$10,000＋${c-10} 人 × NT$1,000 ＝ ${fmt(m)}／月`:'10 人以內：NT$10,000／月（10 組帳號、10 人同時上線）';
 $('oDh').textContent=st.dh?fmt(DH):'不含';
 $('oFirstT').textContent=fmt(first+tax);$('oFirstS').textContent=`未稅 ${fmt(first)}＋營業稅 5% ${fmt(tax)}`;
 if(st.plan==='sub'){$('oNextL').textContent='第二年起年費（含稅／每年）';$('oNext').textContent=fmt(YEAR*(1+TAX))}
@@ -119,7 +125,7 @@ else{$('oNextL').textContent='首年期滿一次性買斷（含稅）';$('oNext'
 const tot=cum(st.yrs,st.plan,first);
 $('oTotL').textContent=`${st.yrs} 年總成本（未稅）`;$('oTot').textContent=fmt(tot);
 $('cmp').querySelector('tbody').innerHTML=[1,2,3,4,5].map(n=>{const a=cum(n,'sub',first),b=cum(n,'bo',first);return `<tr${n===st.yrs?' class="on"':''}><td>第 ${n} 年累計</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}${b<a?'（較省）':''}</td></tr>`}).join('');
-last=[`NeuroSME Private Hub 報價試算（人數計費版本）`,`授權：10 組帳號／10 人同時上線（NT$10,000／月，年費 NT$120,000）`+(q>10?`；需求 ${q} 人，超過 10 人擴充另行報價`:''),`A1 平台建置：${fmt(SETUP)}`,`A2 Data Hub 建置：${st.dh?fmt(DH):'不含'}`,`A3 首年訂閱：${fmt(YEAR)}`,`首年合計：未稅 ${fmt(first)}／含稅 ${fmt(first+tax)}`,st.plan==='sub'?`第二年起年費：${fmt(YEAR)}（含稅 ${fmt(YEAR*(1+TAX))}）`:`首年期滿一次性買斷：${fmt(BO)}（含稅 ${fmt(BO*(1+TAX))}），含 12 個月維護，之後維護建議 ${fmt(MAINT)}／年`,`${st.yrs} 年總成本（未稅）：${fmt(tot)}`,`備註：不含硬體；硬體建置、多台機器與叢集部署為委外合作；最短 6 個月起訂，到期未續訂即停止使用。`].join('\n');
+last=[`NeuroSME Private Hub 報價試算（人數計費版本）`,`授權：${c} 人同時上線級距（${fmt(m)}／月，年費 ${fmt(YEAR)}）`+(q>c||q>10?`；需求 ${q} 人`:''),`A1 平台建置：${fmt(SETUP)}`,`A2 Data Hub 建置：${st.dh?fmt(DH):'不含'}`,`A3 首年訂閱：${fmt(m)} × 12 ＝ ${fmt(YEAR)}`,`首年合計：未稅 ${fmt(first)}／含稅 ${fmt(first+tax)}`,st.plan==='sub'?`第二年起年費：${fmt(YEAR)}（含稅 ${fmt(YEAR*(1+TAX))}）`:`首年期滿一次性買斷：${fmt(BO)}（含稅 ${fmt(BO*(1+TAX))}），含 12 個月維護，之後維護建議 ${fmt(MAINT)}／年`,`${st.yrs} 年總成本（未稅）：${fmt(tot)}`,`備註：不含硬體；硬體建置、多台機器與叢集部署為委外合作；最短 6 個月起訂，到期未續訂即停止使用。`].join('\n');
 }
 $('qty').addEventListener('input',calc);
 $('qty').addEventListener('blur',()=>{$('qty').value=qty();calc()});
