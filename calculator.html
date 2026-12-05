@@ -97,7 +97,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="row"><span>客戶合約總額（建置＋授權）</span><b id="oTotal">NT$440,000</b></div>
 </div>
 <button class="copy" id="copy" type="button">複製報價結果</button>
-<p class="note">授權金額為純軟體授權、未稅；平台建置費 NT$320,000 為一次性，不套用經銷折扣；不含硬體（依市場行情）。</p>
+<p class="note">授權金額為純軟體授權、未稅；平台建置費 NT$320,000 為一次性，不套用經銷折扣；不含硬體（依市場行情）。硬體建置、多台機器與叢集部署為委外合作，不在睿思服務範圍。</p>
 </div>
 </div>
 <p class="note"><a href="index.html" style="color:#5B4FE0">← 回首頁</a>　依「算力計費標準 v2026-12-04」：NT$120,000／NCU／年；3 年預付 9 折、5 年預付 8 折、一次性買斷為年費 × 3；平台建置費 NT$320,000；超過 8 NCU 為 AI Factory，前 8 NCU NT$840,000＋超出部分每 NCU 年費（預設 NT$90,000，可依量議價）。NCU 權重將依效能測試校準。</p>
@@ -139,7 +139,7 @@ $('oEndS').textContent=t.bo?`年度牌價 ${fmt(annual)} × 3（一次性買斷�
 $('oBuy').textContent=fmt(buy);$('oMargin').textContent=fmt(margin);$('oArr').textContent=fmt(arr);
 $('oMon').textContent=fmt(arr/12);$('oTotal').textContent=fmt(end+SETUP);$('oPer').textContent=fmt(end/t.y/ncu);
 $('oArrL').textContent=t.bo?'睿思年化收入（以 3 年攤提）':'睿思年化合約收入';
-last=[`NeuroSME Private Hub 算力授權報價試算`,`硬體：${h[0]} × ${q}`,`總授權算力：${fmtN(ncu)} NCU`,`適用方案：${name}（年度牌價 ${fmt(annual)}${tier?'':'；前 8 NCU NT$840,000＋超出 '+fmtN(ncu-8)+' NCU × '+fmt(af)}）`,`授權方式：${t.l}`,`終端客戶合約金額：${fmt(end)}（未稅）`,`經銷折扣：${d}%`,`經銷商進貨金額：${fmt(buy)}`,`經銷商合約價差：${fmt(margin)}`,`${$('oArrL').textContent}：${fmt(arr)}`,`平均每 NCU 年度成交價：${fmt(end/t.y/ncu)}`,`平台建置費（一次性）：${fmt(SETUP)}`,`客戶合約總額（建置＋授權）：${fmt(end+SETUP)}`,`備註：金額未稅；平台建置費不套用經銷折扣；不含硬體（依市場行情）。`].join('\n');
+last=[`NeuroSME Private Hub 算力授權報價試算`,`硬體：${h[0]} × ${q}`,`總授權算力：${fmtN(ncu)} NCU`,`適用方案：${name}（年度牌價 ${fmt(annual)}${tier?'':'；前 8 NCU NT$840,000＋超出 '+fmtN(ncu-8)+' NCU × '+fmt(af)}）`,`授權方式：${t.l}`,`終端客戶合約金額：${fmt(end)}（未稅）`,`經銷折扣：${d}%`,`經銷商進貨金額：${fmt(buy)}`,`經銷商合約價差：${fmt(margin)}`,`${$('oArrL').textContent}：${fmt(arr)}`,`平均每 NCU 年度成交價：${fmt(end/t.y/ncu)}`,`平台建置費（一次性）：${fmt(SETUP)}`,`客戶合約總額（建置＋授權）：${fmt(end+SETUP)}`,`備註：金額未稅；平台建置費不套用經銷折扣；不含硬體（依市場行情）；硬體建置、多台機器與叢集部署為委外合作。`].join('\n');
 }
 $('hw').addEventListener('change',calc);
 $('qty').addEventListener('input',calc);
