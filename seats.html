@@ -56,6 +56,9 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .tbl tr.on td{background:var(--accs);font-weight:700}
 .hint{font-size:16px;color:var(--sub);margin:10px 0 0}
 .hint button{font:inherit;font-size:15px;margin-left:6px;padding:6px 12px;min-height:36px;border-radius:999px;border:1px solid var(--acc);background:var(--accs);color:var(--ink);cursor:pointer}
+.opt{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--chip);cursor:pointer;font-size:17px;line-height:1.5}
+.opt input{width:24px;height:24px;margin-top:3px;accent-color:var(--acc);flex:none}
+.opt b{font-size:19px}
 details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:static}}
 @media(max-width:600px){.top{flex-direction:column}.card,.res{padding:22px}}
@@ -71,7 +74,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="f"><label class="lab" for="qty">同時上線人數</label>
 <div class="qty"><button type="button" id="minus" aria-label="減少人數">−</button><input id="qty" type="number" min="1" max="200" value="10" inputmode="numeric"><button type="button" id="plus" aria-label="增加人數">+</button></div>
 <p class="hint" id="seatHint"></p></div>
-<div class="f"><span class="lab">NeuroSME Data Hub 資料中台</span><div class="chips" id="dh" role="group" aria-label="是否含 Data Hub"><button type="button" data-v="1" aria-pressed="true">含 Data Hub（NT$800,000）</button><button type="button" data-v="0" aria-pressed="false">不含</button></div></div>
+<div class="f"><label class="opt"><input type="checkbox" id="dhc"><span><b>選配：NeuroSME Data Hub 資料中台</b><br>基本價 NT$800,000（一次性），勾選後加入報價</span></label></div>
 <div class="f"><span class="lab">第二年起</span><div class="chips" id="plan" role="group" aria-label="第二年起方案"><button type="button" data-v="sub" aria-pressed="true">年度訂閱</button><button type="button" data-v="bo" aria-pressed="false">一次性買斷</button></div></div>
 <div class="f"><span class="lab">試算年數</span><div class="chips" id="yrs" role="group" aria-label="試算年數"><button type="button" data-v="1">1 年</button><button type="button" data-v="2">2 年</button><button type="button" data-v="3" aria-pressed="true">3 年</button><button type="button" data-v="5">5 年</button></div></div>
 <details open><summary>訂閱與買斷累計比較（未稅）</summary>
@@ -87,7 +90,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="hero"><p class="k">首年合計（含稅）</p><p class="v" id="oFirstT">NT$1,302,000</p><p class="s" id="oFirstS">未稅 NT$1,240,000＋營業稅 5% NT$62,000</p></div>
 <div class="rows">
 <div class="row"><span>A1 平台建置（一次性）</span><b>NT$320,000</b></div>
-<div class="row"><span>A2 Data Hub 建置</span><b id="oDh">NT$800,000</b></div>
+<div class="row"><span>A2 Data Hub（選配）</span><b id="oDh">未選配</b></div>
 <div class="row"><span id="oA3L">A3 首年訂閱 10,000 × 12</span><b id="oA3">NT$120,000</b></div>
 <div class="row"><span id="oNextL">第二年起年費（含稅）</span><b id="oNext">NT$126,000</b></div>
 <div class="row"><span id="oTotL">3 年總成本（未稅）</span><b class="p" id="oTot">NT$1,480,000</b></div>
@@ -106,7 +109,7 @@ const cap=q=>q<=10?10:10+Math.ceil((q-10)/STEP)*STEP;
 const monthly=q=>BASE+(cap(q)-10)*PER;
 const $=id=>document.getElementById(id);
 const fmt=n=>'NT$'+Math.round(n).toLocaleString('en-US');
-const st={dh:1,plan:'sub',yrs:3};let last='';
+const st={dh:0,plan:'sub',yrs:3};let last='';
 function qty(){let q=parseInt($('qty').value,10);if(!(q>=1))q=1;if(q>200)q=200;return q}
 function cum(n,plan,first){if(n<=1)return first;return plan==='sub'?first+(n-1)*YEAR:first+BO+Math.max(0,n-2)*MAINT}
 function press(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v===String(v)))}
@@ -116,22 +119,22 @@ const first=SETUP+(st.dh?DH:0)+YEAR,tax=Math.round(first*TAX);
 $('oSeat').textContent=c+' 人同時上線';$('oFee').textContent=fmt(m)+'／月';
 $('oA3L').textContent=`A3 首年訂閱 ${m.toLocaleString('en-US')} × 12`;$('oA3').textContent=fmt(YEAR);
 $('bonote').textContent=`買斷於首年期滿時付清 ${fmt(BO)}（月費 × 36），含 12 個月維護；之後年度維護建議 ${fmt(MAINT)}／年（買斷金額 20%）。`;
-press('dh',st.dh);press('plan',st.plan);press('yrs',st.yrs);
+press('plan',st.plan);press('yrs',st.yrs);
 $('seatHint').textContent=q>10?`${q} 人 → 適用 ${c} 人級距：NT$10,000＋${c-10} 人 × NT$1,000 ＝ ${fmt(m)}／月`:'10 人以內：NT$10,000／月（10 組帳號、10 人同時上線）';
-$('oDh').textContent=st.dh?fmt(DH):'不含';
+$('oDh').textContent=st.dh?fmt(DH):'未選配';
 $('oFirstT').textContent=fmt(first+tax);$('oFirstS').textContent=`未稅 ${fmt(first)}＋營業稅 5% ${fmt(tax)}`;
 if(st.plan==='sub'){$('oNextL').textContent='第二年起年費（含稅／每年）';$('oNext').textContent=fmt(YEAR*(1+TAX))}
 else{$('oNextL').textContent='首年期滿一次性買斷（含稅）';$('oNext').textContent=fmt(BO*(1+TAX))}
 const tot=cum(st.yrs,st.plan,first);
 $('oTotL').textContent=`${st.yrs} 年總成本（未稅）`;$('oTot').textContent=fmt(tot);
 $('cmp').querySelector('tbody').innerHTML=[1,2,3,4,5].map(n=>{const a=cum(n,'sub',first),b=cum(n,'bo',first);return `<tr${n===st.yrs?' class="on"':''}><td>第 ${n} 年累計</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}${b<a?'（較省）':''}</td></tr>`}).join('');
-last=[`NeuroSME Private Hub 報價試算（人數計費版本）`,`授權：${c} 人同時上線級距（${fmt(m)}／月，年費 ${fmt(YEAR)}）`+(q>c||q>10?`；需求 ${q} 人`:''),`A1 平台建置：${fmt(SETUP)}`,`A2 Data Hub 建置：${st.dh?fmt(DH):'不含'}`,`A3 首年訂閱：${fmt(m)} × 12 ＝ ${fmt(YEAR)}`,`首年合計：未稅 ${fmt(first)}／含稅 ${fmt(first+tax)}`,st.plan==='sub'?`第二年起年費：${fmt(YEAR)}（含稅 ${fmt(YEAR*(1+TAX))}）`:`首年期滿一次性買斷：${fmt(BO)}（含稅 ${fmt(BO*(1+TAX))}），含 12 個月維護，之後維護建議 ${fmt(MAINT)}／年`,`${st.yrs} 年總成本（未稅）：${fmt(tot)}`,`備註：不含硬體；硬體建置、多台機器與叢集部署為委外合作；最短 6 個月起訂，到期未續訂即停止使用。`].join('\n');
+last=[`NeuroSME Private Hub 報價試算（人數計費版本）`,`授權：${c} 人同時上線級距（${fmt(m)}／月，年費 ${fmt(YEAR)}）`+(q>c||q>10?`；需求 ${q} 人`:''),`A1 平台建置：${fmt(SETUP)}`,`A2 Data Hub 建置（選配）：${st.dh?fmt(DH):'未選配'}`,`A3 首年訂閱：${fmt(m)} × 12 ＝ ${fmt(YEAR)}`,`首年合計：未稅 ${fmt(first)}／含稅 ${fmt(first+tax)}`,st.plan==='sub'?`第二年起年費：${fmt(YEAR)}（含稅 ${fmt(YEAR*(1+TAX))}）`:`首年期滿一次性買斷：${fmt(BO)}（含稅 ${fmt(BO*(1+TAX))}），含 12 個月維護，之後維護建議 ${fmt(MAINT)}／年`,`${st.yrs} 年總成本（未稅）：${fmt(tot)}`,`備註：不含硬體；硬體建置、多台機器與叢集部署為委外合作；最短 6 個月起訂，到期未續訂即停止使用。`].join('\n');
 }
 $('qty').addEventListener('input',calc);
 $('qty').addEventListener('blur',()=>{$('qty').value=qty();calc()});
 $('minus').addEventListener('click',()=>{$('qty').value=Math.max(1,qty()-1);calc()});
 $('plus').addEventListener('click',()=>{$('qty').value=Math.min(200,qty()+1);calc()});
-$('dh').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.dh=+b.dataset.v;calc()}});
+$('dhc').addEventListener('change',e=>{st.dh=e.target.checked?1:0;calc()});
 $('plan').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.plan=b.dataset.v;calc()}});
 $('yrs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.yrs=+b.dataset.v;calc()}});
 $('copy').addEventListener('click',async()=>{
